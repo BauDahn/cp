@@ -1,0 +1,4 @@
+La idea es primero que usen una cola para sacar siempre los primeros tres mayores elementos
+A partir de ello quiero que tengan calculada una suma de prefijos de los mayores que llevan sacando
+Voy a hacer una operacion sobre la suma de prefijos y guardarlo en el array del que luego se sacan los mayores elementos
+Voy a añadir la posición de parada cuando 

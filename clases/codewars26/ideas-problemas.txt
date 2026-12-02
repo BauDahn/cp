@@ -1,0 +1,9 @@
+Ideas de problemas para la codewars:
+
+-> Temáticas que quiero incluir:
+Voy a hacer 4 problemas. Quiero que no sean de alta dificultad, nivel bajo o medio máximo.
+-> Problema de mates -> Te dan un número n, debes decir si se puede formar a partir de la suma de 3 primos. (Es fácil si se conoce)
+-> Problema de Array -> Sliding window en un array (Muy parecido al que hicimos en clase)
+-> Problema de Prefix-Sum estilo problema de Bogdan en Algomania -> Una prefix sum un poquito más camuflada, pero fácil.
+-> Problema de Simulación Brute force de un juego -> Algo tipo un típico juego de tirar dados a ver quien gana, o por el estilo.
+

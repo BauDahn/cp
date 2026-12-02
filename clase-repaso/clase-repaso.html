@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Repaso y preparación para el contest · CP-UPV</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tektur:wght@500;700;900&family=Chakra+Petch:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ===========================================
+   THEME TOKENS (8-Bit Orbit)
+   Cambiá estos valores para cambiar todo el look
+   =========================================== */
+:root {
+  --void: #0A0E27;
+  --navy: #0F1B3D;
+  --cyan: #5EDCF4;
+  --pink: #F0A6CA;
+  --yellow: #F4D03F;
+  --lav: #E2D5F2;
+  --white: #FFFFFF;
+  --body-dark: rgba(255, 255, 255, 0.78);
+  --body-light: rgba(15, 27, 61, 0.82);
+  --f-display: 'Tektur', cursive;
+  --f-body: 'Chakra Petch', sans-serif;
+  --f-mono: 'Space Mono', monospace;
+  --stage-bg: #05070f;
+  --slide-bg: #0A0E27;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===========================================
+   FIXED 16:9 STAGE: MANDATORY BASE STYLES (viewport-base.css)
+   =========================================== */
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--stage-bg, #000); }
+.deck-viewport { position: fixed; inset: 0; overflow: hidden; background: var(--stage-bg, #000); }
+.deck-stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; background: var(--slide-bg, #fff); }
+.slide { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden; display: block; visibility: hidden; opacity: 0; pointer-events: none; background: var(--slide-bg, #fff); }
+.slide.active, .slide.visible { visibility: visible; opacity: 1; pointer-events: auto; z-index: 1; }
+img, video, canvas, svg { max-width: 100%; max-height: 100%; }
+.deck-controls { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 1000; }
+@media print {
+  html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+  .deck-viewport { position: static; overflow: visible; background: #fff; }
+  .deck-stage { position: static; width: auto; height: auto; transform: none !important; background: none; }
+  .slide { position: relative; display: block !important; visibility: visible !important; opacity: 1 !important; pointer-events: auto !important; width: 1920px; height: 1080px; break-after: page; page-break-after: always; }
+  .slide:last-child { break-after: auto; page-break-after: auto; }
+  .deck-controls { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; }
+}
+
+/* ===========================================
+   SURFACES: fondo navy con grilla cyan, o grillas de color
+   =========================================== */
+body { cursor: crosshair; }
+.slide { font-family: var(--f-body); color: var(--white); contain: layout paint; transition: opacity .45s cubic-bezier(.22,1,.36,1), visibility 0s linear .45s; }
+.slide.active { transition: opacity .45s cubic-bezier(.22,1,.36,1), visibility 0s; }
+.slide.dark {
+  background-color: var(--void);
+  background-image: linear-gradient(rgba(94,220,244,.07) 2px, transparent 2px), linear-gradient(90deg, rgba(94,220,244,.07) 2px, transparent 2px);
+  background-size: 40px 40px;
+}
+.slide.pink, .slide.lav, .slide.cyan {
+  color: var(--navy);
+  background-image: linear-gradient(rgba(15,27,61,.08) 2px, transparent 2px), linear-gradient(90deg, rgba(15,27,61,.08) 2px, transparent 2px);
+  background-size: 40px 40px;
+}
+.slide.pink { background-color: var(--pink); }
+.slide.lav { background-color: var(--lav); }
+.slide.cyan { background-color: var(--cyan); }
+
+/* === ATMOSPHERE: grano + scanlines + viñeta CRT ===
+   Una sola capa para todo el escenario (más liviano que una por slide).
+   El grano es una textura generada una vez por JS. */
+.fx { position: absolute; inset: 0; pointer-events: none; }
+.fx-grain { z-index: 55; opacity: .06; background-size: 160px 160px; }
+.fx-scan { z-index: 56; background: repeating-linear-gradient(0deg, transparent 0 2px, rgba(10,14,39,.1) 2px 4px); }
+.fx-vig { z-index: 57; background: radial-gradient(ellipse at center, transparent 50%, rgba(10,14,39,.6) 100%); transition: opacity .45s ease; }
+.deck-stage.light .fx-vig { opacity: 0; }
+.stars { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.star { position: absolute; width: 4px; height: 4px; animation: twinkle 3s ease-in-out infinite; }
+.slide:not(.active) .star, .slide:not(.active) .blink { animation-play-state: paused; }
+@keyframes twinkle { 50% { opacity: .15; } }
+
+/* === CORNER BRACKETS del marco de la slide === */
+.frame { position: absolute; width: 24px; height: 24px; border: 4px solid var(--cyan); z-index: 11; }
+.frame.tl { left: 96px; top: 56px; border-right: none; border-bottom: none; }
+.frame.br { right: 96px; bottom: 56px; border-left: none; border-top: none; }
+.pink .frame, .lav .frame, .cyan .frame { border-color: var(--navy); }
+
+/* ===========================================
+   LAYOUT
+   =========================================== */
+.content { position: absolute; left: 160px; right: 160px; top: 100px; bottom: 120px; z-index: 10; display: flex; flex-direction: column; gap: 28px; }
+.content.center { justify-content: center; }
+.row { display: flex; gap: 56px; align-items: flex-start; }
+.col { display: flex; flex-direction: column; gap: 24px; }
+.grow { flex: 1; min-width: 0; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 48px; }
+
+/* ===========================================
+   TYPOGRAPHY: Tektur (display) · Chakra Petch (body) · Space Mono (HUD)
+   =========================================== */
+.pill { align-self: flex-start; font-family: var(--f-mono); font-weight: 700; font-size: 22px; letter-spacing: .2em; text-transform: uppercase; background: var(--navy); color: var(--yellow); padding: 10px 18px; }
+.pill.c { color: var(--cyan); } .pill.k { color: var(--pink); }
+h1.hero { font-family: var(--f-display); font-weight: 900; font-size: 128px; line-height: 1.04; letter-spacing: .02em; text-transform: uppercase; color: var(--cyan); text-shadow: 4px 4px 0 var(--yellow), 8px 8px 0 var(--navy); }
+h1.hero.y { color: var(--yellow); text-shadow: 4px 4px 0 #C26A1E, 8px 8px 0 var(--navy); }
+h1.hero em { font-style: normal; color: var(--cyan); text-shadow: 4px 4px 0 #1E6C8A, 8px 8px 0 var(--navy); }
+h2 { font-family: var(--f-display); font-weight: 700; font-size: 72px; line-height: 1.1; color: var(--cyan); text-shadow: 4px 4px 0 var(--navy); }
+.pink h2, .lav h2, .cyan h2 { color: var(--navy); text-shadow: none; }
+h3 { font-family: var(--f-display); font-weight: 700; font-size: 40px; line-height: 1.15; color: var(--cyan); }
+.pink h3, .lav h3, .cyan h3 { color: var(--navy); }
+p { font-size: 32px; line-height: 1.6; color: var(--body-dark); }
+.pink p, .lav p, .cyan p { color: var(--body-light); }
+p.lead { font-size: 38px; }
+p.small { font-size: 26px; }
+.mono { font-family: var(--f-mono); font-size: 22px; letter-spacing: .12em; text-transform: uppercase; }
+.y { color: var(--yellow); } .c { color: var(--cyan); } .k { color: var(--pink); }
+.hl { color: var(--yellow); font-weight: 600; }
+.pink .hl, .lav .hl, .cyan .hl { color: var(--navy); background: var(--yellow); padding: 0 8px; }
+code.inl { font-family: var(--f-mono); font-size: .85em; color: var(--yellow); }
+.pink code.inl, .lav code.inl, .cyan code.inl { color: var(--navy); background: rgba(255,255,255,.5); padding: 0 6px; }
+
+/* ===========================================
+   COMPONENTS
+   =========================================== */
+/* Brackets en L en esquinas opuestas: la firma del sistema */
+.brk { position: relative; }
+.brk::before, .brk::after { content: ""; position: absolute; width: 24px; height: 24px; border: 4px solid var(--cyan); }
+.brk::before { left: -8px; top: -8px; border-right: none; border-bottom: none; }
+.brk::after { right: -8px; bottom: -8px; border-left: none; border-top: none; }
+.pink .brk::before, .pink .brk::after, .lav .brk::before, .lav .brk::after, .cyan .brk::before, .cyan .brk::after { border-color: var(--navy); }
+.brk.y::before, .brk.y::after { border-color: var(--yellow); }
+
+.card { background: rgba(94,220,244,.08); border: 2px solid rgba(94,220,244,.2); padding: 40px; display: flex; flex-direction: column; gap: 16px; }
+.pink .card, .lav .card, .cyan .card { background: rgba(255,255,255,.4); border: 2px solid rgba(15,27,61,.2); box-shadow: 6px 6px 0 rgba(15,27,61,.15); }
+.card.feat { background: var(--navy); border-color: var(--navy); box-shadow: 8px 8px 0 var(--yellow); }
+.card.feat h3 { color: var(--yellow); }
+.card.feat p { color: var(--body-dark); }
+.card p { font-size: 28px; }
+.stat { font-family: var(--f-display); font-weight: 900; font-size: 96px; line-height: 1; color: var(--cyan); text-shadow: 4px 4px 0 var(--navy); }
+.pink .stat, .lav .stat, .cyan .stat { color: var(--navy); text-shadow: none; }
+.card.feat .stat { color: var(--yellow); text-shadow: 4px 4px 0 rgba(0,0,0,.3); }
+
+.badge { font-family: var(--f-mono); font-size: 24px; letter-spacing: .1em; text-transform: uppercase; border: 2px solid var(--yellow); color: var(--yellow); padding: 10px 18px; }
+.pink .badge, .lav .badge, .cyan .badge { border-color: var(--navy); color: var(--navy); }
+
+.warn { display: flex; gap: 24px; align-items: center; background: var(--navy); border: 2px solid var(--yellow); padding: 18px 28px; font-size: 28px; color: var(--white); box-shadow: 8px 8px 0 rgba(244,208,63,.35); }
+.warn .tag { font-family: var(--f-mono); font-weight: 700; font-size: 22px; letter-spacing: .2em; background: var(--yellow); color: var(--navy); padding: 6px 12px; }
+
+/* Bloques de píxel (colas, pilas, piedras, etc.) */
+.blks { display: flex; gap: 12px; align-items: center; }
+.blks.v { flex-direction: column-reverse; }
+.blk { width: 72px; height: 72px; flex: none; display: flex; align-items: center; justify-content: center; font-family: var(--f-display); font-weight: 700; font-size: 32px; border: 4px solid var(--cyan); color: var(--white); background: rgba(94,220,244,.06); }
+.blk.on { background: var(--yellow); border-color: var(--yellow); color: var(--navy); box-shadow: 4px 4px 0 var(--navy); }
+.blk.hit { background: var(--pink); border-color: var(--pink); color: var(--navy); box-shadow: 4px 4px 0 var(--navy); }
+.blk.ghost { border-style: dashed; border-color: rgba(94,220,244,.35); color: rgba(255,255,255,.35); }
+.arrow { font-family: var(--f-mono); font-size: 26px; color: var(--yellow); letter-spacing: .05em; }
+
+/* Bloque de código */
+pre.code { font-family: var(--f-mono); font-size: 25px; line-height: 1.5; background: rgba(5,8,22,.94); color: #E8ECF8; border: 2px solid rgba(94,220,244,.35); padding: 32px 40px; white-space: pre; box-shadow: 8px 8px 0 var(--navy); }
+pre.code .kw { color: var(--pink); } pre.code .ty { color: var(--cyan); } pre.code .nu { color: var(--yellow); } pre.code .cm { color: #8E9BC7; }
+
+/* Fórmula */
+.formula { font-family: var(--f-mono); font-size: 32px; line-height: 1.5; background: var(--navy); color: var(--white); padding: 24px 36px; box-shadow: 8px 8px 0 var(--yellow); align-self: flex-start; }
+.formula .c { color: var(--cyan); } .formula .k { color: var(--pink); } .formula .y { color: var(--yellow); }
+
+/* Matrices (prefix sums 2D) */
+.mat { display: grid; gap: 4px; }
+.cell { width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; font-family: var(--f-display); font-weight: 700; font-size: 30px; border: 2px solid rgba(94,220,244,.3); color: var(--white); transition: background-color .35s ease, color .35s ease, border-color .35s ease; }
+.cell.idx { border: none; font-family: var(--f-mono); font-size: 20px; font-weight: 400; color: rgba(255,255,255,.6); }
+.cell.zero { color: rgba(255,255,255,.5); }
+.cell.q { background: rgba(94,220,244,.22); border-color: var(--cyan); }
+.cell.plus { background: var(--cyan); color: var(--navy); border-color: var(--cyan); }
+.cell.minus { background: var(--pink); color: var(--navy); border-color: var(--pink); }
+.cell.add2 { background: var(--yellow); color: var(--navy); border-color: var(--yellow); }
+.cell.res { background: var(--yellow); color: var(--navy); border-color: var(--yellow); box-shadow: 4px 4px 0 var(--navy); }
+.matlbl { font-family: var(--f-mono); font-size: 22px; letter-spacing: .15em; color: var(--yellow); margin-bottom: 12px; }
+
+/* Tabla de prefix sums 1D */
+.ptab { display: grid; grid-template-columns: 120px repeat(6, 96px); gap: 4px; }
+.ptab div { height: 72px; display: flex; align-items: center; justify-content: center; font-family: var(--f-display); font-weight: 700; font-size: 30px; border: 2px solid rgba(15,27,61,.25); background: rgba(255,255,255,.35); color: var(--navy); }
+.ptab div.h { border: none; background: none; font-family: var(--f-mono); font-weight: 400; font-size: 22px; color: rgba(15,27,61,.6); }
+.ptab div.lbl { border: none; background: var(--navy); color: var(--yellow); font-family: var(--f-mono); font-size: 22px; }
+.ptab div.plus { background: var(--cyan); }
+.ptab div.minus { background: var(--pink); }
+.ptab div.rng { background: var(--yellow); }
+
+/* Grafo (SVG generado por JS) */
+.graph { width: 780px; height: 520px; flex: none; }
+.graph svg { display: block; width: 100%; height: 100%; }
+.graph .edge { stroke: rgba(94,220,244,.45); stroke-width: 4; transition: stroke .35s ease, stroke-width .35s ease; }
+.graph .node rect, .graph .node text { transition: fill .35s ease, stroke .35s ease; }
+.graph .lab { transition: opacity .35s ease; }
+.graph .edge.tree { stroke: var(--yellow); stroke-width: 8; }
+.graph .node rect { fill: var(--navy); stroke: var(--cyan); stroke-width: 4; }
+.graph .node text { font-family: var(--f-display); font-weight: 700; font-size: 30px; fill: var(--white); text-anchor: middle; dominant-baseline: central; }
+.graph .node.v1 rect { fill: var(--cyan); stroke: var(--cyan); }
+.graph .node.v2 rect { fill: var(--pink); stroke: var(--pink); }
+.graph .node.v1 text, .graph .node.v2 text, .graph .node.focus text { fill: var(--navy); }
+.graph .node.focus rect { fill: var(--yellow); stroke: var(--yellow); }
+.graph .lab { font-family: var(--f-mono); font-size: 22px; fill: var(--yellow); text-anchor: middle; }
+
+/* Paneles de la traza */
+.panel { background: rgba(5,8,22,.6); border: 2px solid rgba(94,220,244,.25); padding: 24px 28px; display: flex; flex-direction: column; gap: 16px; }
+.panel .mono { color: var(--cyan); }
+.dist { display: grid; grid-template-columns: repeat(8, 72px); gap: 4px; }
+.dist div { height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2px solid rgba(94,220,244,.3); font-family: var(--f-display); font-size: 26px; }
+.dist div small { font-family: var(--f-mono); font-size: 16px; color: rgba(255,255,255,.65); }
+.dist div.set { background: var(--cyan); color: var(--navy); border-color: var(--cyan); }
+.dist div.set small { color: rgba(15,27,61,.6); }
+.caption { font-size: 30px; line-height: 1.5; color: var(--white); min-height: 135px; }
+.stepno { font-family: var(--f-mono); font-size: 20px; letter-spacing: .15em; color: rgba(255,255,255,.7); }
+
+/* Filas de la traza del heap */
+.trow { display: flex; align-items: center; gap: 28px; }
+.trow .t { width: 120px; font-family: var(--f-mono); font-size: 22px; letter-spacing: .12em; color: var(--cyan); }
+.trow .what { font-size: 30px; color: var(--white); }
+
+/* Recursos */
+.site { gap: 24px; }
+.site h3 { font-size: 64px; }
+.site a { align-self: flex-start; font-family: var(--f-mono); font-weight: 700; font-size: 26px; letter-spacing: .05em; color: var(--yellow); background: var(--navy); padding: 8px 16px; text-decoration: none; box-shadow: 4px 4px 0 rgba(15,27,61,.25); }
+.chips { display: flex; flex-wrap: wrap; gap: 16px; }
+
+/* Paisaje de píxeles (cierre) */
+.land { position: absolute; left: 0; right: 0; bottom: 0; height: 180px; display: flex; align-items: flex-end; z-index: 2; opacity: .35; }
+.land div { background: var(--cyan); flex: none; }
+.blink { animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* ===========================================
+   STEP BUILDS: elementos que aparecen al apretar →
+   data-show="k" visible desde el paso k · data-hide="k" oculto desde k
+   data-only="k" visible solo en k · data-add="k:clase" agrega clase desde k
+   =========================================== */
+.is-hidden { opacity: 0 !important; visibility: hidden; }
+[data-show], [data-only], [data-hide] { transition: opacity .35s ease, visibility 0s; }
+.sw { display: inline-grid; } .sw > * { grid-area: 1 / 1; text-align: center; }
+.stack-over { display: grid; } .stack-over > * { grid-area: 1 / 1; }
+
+/* ===========================================
+   ENTRY ANIMATIONS (pixel: con steps)
+   =========================================== */
+.reveal { opacity: 0; transform: translateY(20px); transition: opacity .6s cubic-bezier(.22,1,.36,1), transform .6s cubic-bezier(.22,1,.36,1); }
+.slide.visible .reveal { opacity: 1; transform: none; }
+.slide.visible .reveal:nth-child(2) { transition-delay: .08s; }
+.slide.visible .reveal:nth-child(3) { transition-delay: .16s; }
+.slide.visible .reveal:nth-child(4) { transition-delay: .24s; }
+.slide.visible .reveal:nth-child(5) { transition-delay: .32s; }
+.slide.visible .reveal:nth-child(6) { transition-delay: .4s; }
+
+/* ===========================================
+   HUD PERSISTENTE (contador y ayuda), dentro del escenario
+   =========================================== */
+.hud { position: absolute; bottom: 40px; z-index: 60; font-family: var(--f-mono); font-size: 20px; letter-spacing: .15em; text-transform: uppercase; pointer-events: none; }
+.hud.count { left: 50%; transform: translateX(-50%); background: rgba(15,27,61,.85); color: var(--cyan); padding: 6px 16px; }
+.hud.hint { right: 160px; color: rgba(255,255,255,.7); }
+.hud.hint.on-light { color: rgba(15,27,61,.8); }
+.hud.steps { left: 160px; color: var(--yellow); }
+
+/* ===========================================
+   EDIT MODE (tecla E)
+   =========================================== */
+body.editing [contenteditable="true"] { outline: 2px dashed rgba(244,208,63,.6); outline-offset: 4px; }
+.edit-badge { position: fixed; top: 16px; left: 16px; z-index: 2000; font-family: var(--f-mono); font-size: 13px; letter-spacing: .15em; background: var(--yellow); color: var(--navy); padding: 6px 10px; display: none; }
+body.editing .edit-badge { display: block; }
+</style>
+</head>
+<body>
+<div class="edit-badge">EDICIÓN · E PARA SALIR · CTRL+S GUARDA</div>
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+
+<!-- =========================================================
+     01 · PORTADA
+     Notas: presentar el objetivo; repasar y salir con qué practicar.
+     ========================================================= -->
+<section class="slide dark" data-stars="14">
+  <div class="stars"></div>
+  <div class="frame tl"></div><div class="frame br"></div>
+  <div class="content">
+    <div class="row reveal" style="justify-content:space-between;align-items:center">
+      <span class="mono c">CP-UPV // Programación competitiva</span>
+      <span class="pill" style="background:var(--yellow);color:var(--navy)">Contest · mañana 12:30</span>
+    </div>
+    <div class="grow"></div>
+    <h1 class="hero y reveal">Repaso y preparación para el <em>contest</em></h1>
+    <p class="lead reveal">Colas, pilas, heaps y prefix sums, y qué practicar antes de mañana<span class="blink" style="display:inline-block;width:20px;height:36px;background:var(--pink);vertical-align:-4px;margin-left:10px"></span></p>
+    <div class="grow"></div>
+    <div class="row reveal" style="gap:24px">
+      <span class="badge">01 Repaso</span><span class="badge">02 Práctica</span><span class="badge">03 Contest</span>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     02 · PLAN
+     Notas: la parte 2 es para practicar en casa; no la vemos a fondo.
+     ========================================================= -->
+<section class="slide dark">
+  <div class="frame tl"></div><div class="frame br"></div>
+  <div class="content">
+    <span class="pill reveal">Plan de hoy</span>
+    <h2 class="reveal">Elegí nivel</h2>
+    <div class="grid3 reveal" style="margin-top:24px">
+      <div class="card brk"><span class="stat">01</span><h3>Repaso</h3><p>Colas, pilas y heaps. Prefix sums. Un problema de cada uno.</p></div>
+      <div class="card brk"><span class="stat">02</span><h3>Práctica</h3><p>Prefix sums 2D y grafos: cargarlos, BFS y DFS, con trazas.</p></div>
+      <div class="card feat"><span class="stat">03</span><h3>Jefe final</h3><p>Dónde entrenar, consejos y el contest de prueba de mañana.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     03 · COLA, PILA, HEAP
+     Notas: preguntar en qué casos usarían cada una antes de decirlo.
+     ========================================================= -->
+<section class="slide dark">
+  <div class="frame tl"></div><div class="frame br"></div>
+  <div class="content">
+    <span class="pill reveal">Repaso · Estructuras de datos</span>
+    <h2 class="reveal">¿Quién sale primero?</h2>
+    <div class="grid3 reveal" style="gap:56px;margin-top:8px">
+      <div class="col">
+        <div style="height:250px;display:flex;flex-direction:column;justify-content:center;gap:16px">
+          <div class="blks"><span class="arrow">←</span><div class="blk on">3</div><div class="blk">7</div><div class="blk">1</div><div class="blk">5</div><span class="arrow">←</span></div>
+          <div class="row" style="justify-content:space-between;width:400px"><span class="mono y">sale</span><span class="mono c">entra</span></div>
+        </div>
+        <h3>Cola</h3>
+        <span class="mono y">FIFO · push / pop O(1)</span>
+        <p class="small">Sale el más viejo. <code class="inl">queue&lt;int&gt;</code><br>BFS, simulaciones.</p>
+      </div>
+      <div class="col">
+        <div style="height:250px;display:flex;align-items:flex-end;gap:24px">
+          <div class="blks v" style="gap:8px"><div class="blk">3</div><div class="blk">7</div><div class="blk on">5</div></div>
+          <span class="arrow" style="margin-bottom:24px">⇅ entra y sale<br>por arriba</span>
+        </div>
+        <h3>Pila</h3>
+        <span class="mono y">LIFO · push / pop O(1)</span>
+        <p class="small">Sale el más nuevo. <code class="inl">stack&lt;int&gt;</code><br>Paréntesis, DFS iterativo.</p>
+      </div>
+      <div class="col">
+        <div style="height:250px;position:relative">
+          <svg width="420" height="250" viewBox="0 0 420 250" aria-label="Heap de máximo con 9 en la raíz">
+            <g stroke="rgba(94,220,244,.5)" stroke-width="4"><line x1="210" y1="40" x2="110" y2="125"/><line x1="210" y1="40" x2="310" y2="125"/><line x1="110" y1="125" x2="50" y2="210"/><line x1="110" y1="125" x2="170" y2="210"/></g>
+            <g font-family="Tektur" font-weight="700" font-size="28" text-anchor="middle" dominant-baseline="central">
+              <rect x="178" y="8" width="64" height="64" fill="#F4D03F"/><text x="210" y="40" fill="#0F1B3D">9</text>
+              <rect x="78" y="93" width="64" height="64" fill="#0F1B3D" stroke="#5EDCF4" stroke-width="4"/><text x="110" y="125" fill="#fff">5</text>
+              <rect x="278" y="93" width="64" height="64" fill="#0F1B3D" stroke="#5EDCF4" stroke-width="4"/><text x="310" y="125" fill="#fff">7</text>
+              <rect x="18" y="178" width="64" height="64" fill="#0F1B3D" stroke="#5EDCF4" stroke-width="4"/><text x="50" y="210" fill="#fff">1</text>
+              <rect x="138" y="178" width="64" height="64" fill="#0F1B3D" stroke="#5EDCF4" stroke-width="4"/><text x="170" y="210" fill="#fff">3</text>
+            </g>
+          </svg>
+        </div>
+        <h3>Heap</h3>
+        <span class="mono y">push / pop O(log n) · top O(1)</span>
+        <p class="small">Sale el mayor (o el menor). <code class="inl">priority_queue&lt;int&gt;</code><br>Greedy, k mayores, Dijkstra.</p>
+      </div>
+    </div>
+    <div class="warn reveal"><span class="tag">OJO</span><span><code class="inl">priority_queue</code> es de <b class="y">máximo</b> por defecto. Para mínimo: <code class="inl">priority_queue&lt;int, vector&lt;int&gt;, greater&lt;int&gt;&gt;</code></span></div>
+  </div>
+</section>
+
+<!-- =========================================================
+     04 · PROBLEMA DE HEAP: K-ÉSIMO MAYOR EN UN STREAM (LeetCode 703)
+     Notas: que piensen la versión ingenua (ordenar cada vez).
+     → muestra la idea: heap de mínimo de tamaño k.
+     ========================================================= -->
+<section class="slide pink">
+  <div class="frame tl"></div><div class="frame br"></div>
+  <div class="content">
+    <span class="pill reveal">Repaso · Problema de heap</span>
+    <h2 class="reveal">El k-ésimo mayor</h2>
+    <p class="lead reveal" style="max-width:1450px">Te van llegando números de a uno. Después de cada número, decí cuál es el <span class="hl">k-ésimo mayor</span> de todos los que viste hasta ahora.</p>
+    <div class="grid2 reveal" style="max-width:1450px">
+      <div class="card brk"><span class="mono">Ingenuo</span><h3>Ordenar todo cada vez</h3><p>O(n log n) por número: con n = 10⁵ no entra.</p></div>
+      <div class="card feat" data-show="1"><span class="mono y">Con heap</span><h3>Guardar solo los k mayores</h3><p>En un heap de <b class="y">mínimo</b>: el top es justo el k-ésimo mayor.</p></div>
+    </div>
+    <span class="mono reveal">LeetCode 703 · Kth Largest Element in a Stream</span>
+  </div>
+</section>
+
+<!-- =========================================================
+     05 · TRAZA DEL HEAP
+     Notas: con → aparece cada número. Rosa = el que sale del heap, amarillo = top (la respuesta).
+     ========================================================= -->
+<section class="slide dark">
+  <div class="frame tl"></div><div class="frame br"></div>
+  <div class="content">
+    <span class="pill reveal">Repaso · Heap · Traza</span>
+    <h2 class="reveal">k = 3 · llegan 4 5 8 2 3 5 10 9 4</h2>
+    <div class="col reveal" style="gap:18px;margin-top:4px">
+      <div class="trow"><span class="t">4 5 8 2</span><div class="blks"><div class="blk hit">2</div><span class="arrow">|</span><div class="blk on">4</div><div class="blk">5</div><div class="blk">8</div></div><span class="arrow">→</span><span class="what">sobra el 2 · 3º mayor = <b class="y">4</b></span></div>
+      <div class="trow" data-show="1"><span class="t">+ 3</span><div class="blks"><div class="blk hit">3</div><span class="arrow">|</span><div class="blk on">4</div><div class="blk">5</div><div class="blk">8</div></div><span class="arrow">→</span><span class="what">el 3 entra y sale · <b class="y">4</b></span></div>
+      <div class="trow" data-show="2"><span class="t">+ 5</span><div class="blks"><div class="blk hit">4</div><span class="arrow">|</span><div class="blk on">5</div><div class="blk">5</div><div class="blk">8</div></div><span class="arrow">→</span><span class="what">sale el 4 · <b class="y">5</b></span></div>
+      <div class="trow" data-show="3"><span class="t">+ 10</span><div class="blks"><div class="blk hit">5</div><span class="arrow">|</span><div class="blk on">5</div><div class="blk">8</div><div class="blk">10</div></div><span class="arrow">→</span><span class="what">sale un 5 · <b class="y">5</b></span></div>
+      <div class="trow" data-show="4"><span class="t">+ 9</span><div class="blks"><div class="blk hit">5</div><span class="arrow">|</span><div class="blk on">8</div><div class="blk">9</div><div class="blk">10</div></div><span class="arrow">→</span><span class="what">sale el otro 5 · <b class="y">8</b></span></div>
+      <div class="trow" data-show="5"><span class="t">+ 4</span><div class="blks"><div class="blk hit">4</div><span class="arrow">|</span><div class="blk on">8</div><div class="blk">9</div><div class="blk">10</div></div><span class="arrow">→</span><span class="what">el 4 entra y sale · <b class="y">8</b></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     06 · CÓDIGO DEL HEAP
+     Notas: acá el greater es clave: queremos sacar el más chico.
+     ========================================================= -->
+<section class="slide dark">
+  <div class="frame tl"></div><div class="frame br"></div>
+  <div class="content">
+    <span class="pill reveal">Repaso · Heap · Código</span>
+    <h2 class="reveal">Un heap de tamaño k</h2>
+    <div class="row reveal" style="margin-top:8px">
+      <div class="col" style="width:560px">
+        <p>Guardamos solo los k mayores. El <span class="hl">más chico</span> de ellos, el top del heap de mínimo, es la respuesta.</p>
+        <p>Por eso acá hace falta <code class="inl">greater</code>.</p>
+        <p>Total: <span class="hl">O(n log k)</span>.</p>
+      </div>
+<pre class="code grow">int k, n;
+cin &gt;&gt; k &gt;&gt; n;
+priority_queue&lt;int, vector&lt;int&gt;, greater&lt;int&gt;&gt; pq;
+for (int i = 0; i &lt; n; i++) {
+    int x; cin &gt;&gt; x;
+    pq.push(x);
+    if (pq.size() &gt; k) pq.pop();     // sale el más chico
+    if (pq.size() == k)
+        cout &lt;&lt; pq.top() &lt;&lt; "\n";    // k-ésimo mayor
+}</pre>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     07 · PREFIX SUMS
+     Notas: armar p en el pizarrón. p[0] = 0 evita casos especiales.
+     → marca la consulta suma(2, 4).
+     ========================================================= -->
+<section class="slide lav">
+  <div class="frame tl"></div><div class="frame br"></div>
+  <div class="content">
+    <span class="pill reveal">Repaso · Prefix sums</span>
+    <h2 class="reveal">Sumas de un rango en O(1)</h2>
+    <div class="formula reveal">p[0] = 0 &nbsp;&nbsp; p[i] = p[i-1] + a[i]<br>suma(l, r) = <span class="c">p[r]</span> − <span class="k">p[l-1]</span></div>
+    <div class="ptab reveal" style="margin-top:12px">
+      <div class="h">i</div><div class="h">0</div><div class="h">1</div><div class="h">2</div><div class="h">3</div><div class="h">4</div><div class="h">5</div>
+      <div class="lbl">a[i]</div><div class="h">·</div><div>3</div><div data-add="1:rng">1</div><div data-add="1:rng">4</div><div data-add="1:rng">1</div><div>5</div>
+      <div class="lbl">p[i]</div><div>0</div><div data-add="1:minus">3</div><div>4</div><div>8</div><div data-add="1:plus">9</div><div>14</div>
+    </div>
+    <p class="lead reveal" data-show="1">suma(2, 4) = <b>p[4] − p[1]</b> = 9 − 3 = <span class="hl">6</span> &nbsp;(1 + 4 + 1)</p>
+  </div>
+</section>
+
+<!-- =========================================================
+     08 · PROBLEMA DE PREFIX SUMS
+     Notas: que piensen la fuerza bruta; después reescribir con prefix sums.
+     ========================================================= -->
+<section class="slide cyan">
+  <div class="frame tl"></div><div class="frame br"></div>
+  <div class="content">
+    <span class="pill reveal">Repaso · Problema de prefix sums</span>
+    <h2 class="reveal">Contar subarreglos con suma x</h2>
+    <p class="lead reveal" style="max-width:1450px">Dado un arreglo de n enteros (pueden ser negativos), ¿cuántos subarreglos contiguos suman exactamente x?</p>
+    <div class="grid2 reveal" style="margin-top:12px">
+      <div class="card brk"><span class="mono">Fuerza bruta</span><span class="stat" style="font-size:72px">O(n²)</span><p>Probar todos los pares (l, r). Con n = 2·10⁵ no entra en tiempo.</p></div>
+      <div class="card feat" data-show="1"><span class="mono y">Con prefix sums</span><span class="stat" style="font-size:60px">p[r] − p[l−1] = x</span><p>Para cada r, contamos cuántos prefijos anteriores valen <b class="y">p[r] − x</b>.</p></div>
+    </div>
+    <span class="mono reveal">CSES 1661 · Subarray Sums II</span>
+  </div>
+</section>
+
+<!-- =========================================================
+     09 · CÓDIGO DE PREFIX SUMS + MAP
+     Notas: traza con a = 2 -1 3 5 -2 y x = 7.
+     ========================================================= -->
+<section class="slide dark">
+  <div class="frame tl"></div><div class="frame br"></div>
+  <div class="content">
+    <span class="pill reveal">Repaso · Prefix sums · Código</span>
+    <h2 class="reveal">Un map de prefijos</h2>
+    <div class="row reveal" style="margin-top:8px">
+      <div class="col" style="width:560px">
+        <p>Recorremos el arreglo una vez. El map cuenta cuántas veces apareció cada prefijo.</p>
+        <p><code class="inl">cnt[0] = 1</code> es el prefijo vacío: así contamos los subarreglos que empiezan en la posición 1.</p>
+        <p>Total: <span class="hl">O(n log n)</span>.</p>
+      </div>
+<pre class="code grow">map&lt;long long, long long&gt; cnt;
+cnt[0] = 1;                  // prefijo vacío
+long long p = 0, ans = 0;
+for (int i = 0; i &lt; n; i++) {
+    long long a; cin &gt;&gt; a;
+    p += a;
+    ans += cnt[p - x];       // inicios válidos
+    cnt[p]++;
+}
+cout &lt;&lt; ans &lt;&lt; "\n";</pre>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     10 · SEPARADOR: NIVEL 02
+     ========================================================= -->
+<section class="slide dark" data-stars="18">
+  <div class="stars"></div>
+  <div class="frame tl"></div><div class="frame br"></div>
+  <div class="content center">
+    <span class="pill reveal">Nivel 02 · Para practicar antes de mañana</span>
+    <h1 class="hero reveal" style="margin-top:24px">Prefix 2D<br>y grafos</h1>
+    <p class="lead reveal" style="max-width:1300px">Plantillas y trazas para que lleguen al contest con el código listo.</p>
+  </div>
+</section>
+
+<!-- =========================================================
+     11 · PREFIX SUMS 2D: FÓRMULAS
+     Notas: usar índices desde 1 y fila/columna 0 en cero.
+     ========================================================= -->
+<section class="slide lav">
+  <div class="frame tl"></div><div class="frame br"></div>
+  <div class="content">
+    <span class="pill reveal">Práctica · Prefix sums 2D</span>
+    <h2 class="reveal">La misma idea, en una matriz</h2>
+    <p class="reveal" style="max-width:1400px"><b>P[i][j]</b> es la suma de todo el rectángulo desde (1, 1) hasta (i, j).</p>
+    <span class="mono reveal">Armarla</span>
+    <div class="formula reveal">P[i][j] = a[i][j] <span class="c">+ P[i-1][j]</span> <span class="c">+ P[i][j-1]</span> <span class="k">− P[i-1][j-1]</span></div>
+    <span class="mono reveal" style="margin-top:12px">Consultar el rectángulo (x1, y1) → (x2, y2)</span>
+    <div class="formula reveal"><span class="c">P[x2][y2]</span> <span class="k">− P[x1-1][y2] − P[x2][y1-1]</span> <span class="y">+ P[x1-1][y1-1]</span></div>
+    <span class="mono reveal" style="margin-top:8px">CSES 1652 · Forest Queries</span>
+  </div>
+</section>
+
+<!-- =========================================================
+     12 · PREFIX 2D: TRAZA DE CONSTRUCCIÓN
+     Notas: con → se ve de dónde sale P[3][3]. El rosa se sumó dos veces.
+     ========================================================= -->
+<section class="slide dark">
+  <div class="frame tl"></div><div class="frame br"></div>
+  <div class="content">
+    <span class="pill reveal">Práctica · Prefix 2D · Traza</span>
+    <h2 class="reveal">Armando P, celda por celda</h2>
+    <div class="row reveal" style="gap:72px;margin-top:8px">
+      <div><div class="matlbl">a</div><div class="mat" data-mat="build-a"></div></div>
+      <div><div class="matlbl">P</div><div class="mat" data-mat="build-p"></div></div>
+      <div class="col grow" style="gap:20px;padding-top:40px">
+        <div class="stack-over">
+          <p data-only="0">Ya tenemos las filas 1 y 2. ¿Cuánto vale <b class="y">P[3][3]</b>?</p>
+          <p data-only="1">Sumamos <b class="c">a[3][3]</b>, el de <b class="c">arriba</b> y el de la <b class="c">izquierda</b>. Pero el rectángulo <b class="k">P[2][2]</b> quedó sumado dos veces: lo restamos.</p>
+          <p data-only="2">1 + 10 + 11 − 8 = <b class="y">14</b>.</p>
+          <p data-only="3">Igual con todas las celdas, fila por fila: O(n·m).</p>
+        </div>
+        <div class="formula" data-show="1" style="font-size:28px">P[3][3] = <span class="c">1 + 10 + 11</span> <span class="k">− 8</span><span data-show="2"> = <span class="y">14</span></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     13 · PREFIX 2D: TRAZA DE CONSULTA
+     Notas: rectángulo (2,2)–(3,4). Cada → agrega un término.
+     ========================================================= -->
+<section class="slide dark">
+  <div class="frame tl"></div><div class="frame br"></div>
+  <div class="content">
+    <span class="pill reveal">Práctica · Prefix 2D · Traza</span>
+    <h2 class="reveal">Suma de (2, 2) a (3, 4)</h2>
+    <div class="row reveal" style="gap:72px;margin-top:8px">
+      <div><div class="matlbl">a</div><div class="mat" data-mat="query-a"></div></div>
+      <div><div class="matlbl">P</div><div class="mat" data-mat="query-p"></div></div>
+      <div class="col grow" style="gap:20px;padding-top:40px">
+        <div class="stack-over">
+          <p data-only="0">Queremos la suma del rectángulo <b class="c">celeste</b>.</p>
+          <p data-only="1"><b class="c">P[3][4] = 20</b>: todo desde (1, 1) hasta (3, 4). Sobra lo de arriba y lo de la izquierda.</p>
+          <p data-only="2">Restamos <b class="k">P[1][4] = 6</b>: la fila de arriba.</p>
+          <p data-only="3">Restamos <b class="k">P[3][1] = 5</b>: la columna de la izquierda.</p>
+          <p data-only="4"><b class="y">P[1][1] = 1</b> lo restamos dos veces, así que lo volvemos a sumar.</p>
+          <p data-only="5">Comprobación: 1 + 2 + 1 + 3 + 1 + 2 = <b class="y">10</b> ✓</p>
+        </div>
+        <div class="formula" data-show="1" style="font-size:30px"><span class="c">20</span><span data-show="2" class="k"> − 6</span><span data-show="3" class="k"> − 5</span><span data-show="4" class="y"> + 1</span><span data-show="5"> = <span class="y">10</span></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     14 · CARGAR UN GRAFO
+     Notas: una grilla también es un grafo (vecinos con dx, dy).
+     Este mismo grafo se usa en las trazas de BFS y DFS.
+     ========================================================= -->
+<section class="slide dark">
+  <div class="frame tl"></div><div class="frame br"></div>
+  <div class="content">
+    <span class="pill reveal">Práctica · Grafos</span>
+    <h2 class="reveal">Cargar un grafo: lista de adyacencia</h2>
+    <div class="row reveal" style="gap:48px">
+      <div class="col" style="gap:16px">
+        <div class="graph" data-graph="static" style="width:680px;height:453px"></div>
+        <div class="row" style="gap:24px;align-items:flex-start">
+          <div class="panel" style="padding:16px 24px"><span class="mono">Entrada</span><span class="mono" style="color:#fff;letter-spacing:.05em;line-height:1.45;font-size:20px">8 7<br>1 2 · 1 3 · 2 4<br>3 4 · 3 5 · 5 6 · 7 8</span></div>
+        </div>
+      </div>
+      <div class="col grow" style="gap:20px">
+<pre class="code">int n, m;
+cin &gt;&gt; n &gt;&gt; m;
+vector&lt;vector&lt;int&gt;&gt; adj(n + 1);
+for (int i = 0; i &lt; m; i++) {
+    int u, v;
+    cin &gt;&gt; u &gt;&gt; v;
+    adj[u].push_back(v);
+    adj[v].push_back(u);   // si es dirigido, sacar esta línea
+}</pre>
+        <div class="panel" style="padding:16px 24px"><span class="mono">adj</span><span class="mono" style="color:#fff;letter-spacing:.05em;line-height:1.5;font-size:21px">1: 2 3 &nbsp;· 2: 1 4 &nbsp;· 3: 1 4 5 &nbsp;· 4: 2 3<br>5: 3 6 &nbsp;· 6: 5 &nbsp;&nbsp;&nbsp;· 7: 8 &nbsp;&nbsp;&nbsp;&nbsp;· 8: 7</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     15 · BFS: CÓDIGO
+     Notas: conectar con la cola. dist = -1 también significa "no visitado".
+     ========================================================= -->
+<section class="slide dark">
+  <div class="frame tl"></div><div class="frame br"></div>
+  <div class="content">
+    <span class="pill reveal">Práctica · Grafos · BFS</span>
+    <h2 class="reveal">BFS: distancias mínimas</h2>
+    <div class="row reveal" style="margin-top:8px">
+      <div class="col" style="width:560px">
+        <p>Recorre el grafo <span class="hl">por capas</span> usando una <span class="hl">cola</span>: primero los nodos a distancia 1, después los de distancia 2…</p>
+        <p>Da la distancia mínima desde s en grafos sin pesos.</p>
+        <p>Total: <span class="hl">O(n + m)</span>.</p>
+      </div>
+<pre class="code grow">vector&lt;int&gt; dist(n + 1, -1);
+queue&lt;int&gt; q;
+dist[s] = 0; q.push(s);
+while (!q.empty()) {
+    int u = q.front(); q.pop();
+    for (int v : adj[u]) {
+        if (dist[v] == -1) {      // no visitado
+            dist[v] = dist[u] + 1;
+            q.push(v);
+        }
+    }
+}</pre>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     16 · BFS: TRAZA
+     Notas: → avanza un paso. Amarillo = nodo que sacamos de la cola.
+     ========================================================= -->
+<section class="slide dark" data-trace="bfs">
+  <div class="frame tl"></div><div class="frame br"></div>
+  <div class="content">
+    <span class="pill reveal">Práctica · BFS · Traza desde 1</span>
+    <h2 class="reveal">Capa por capa</h2>
+    <div class="row reveal" style="gap:48px">
+      <div class="graph" data-graph="bfs"></div>
+      <div class="col grow" style="gap:20px">
+        <div class="panel"><span class="mono">Cola</span><div class="blks" data-role="queue" style="min-height:72px"></div></div>
+        <div class="panel"><span class="mono">dist[]</span><div class="dist" data-role="dist"></div></div>
+        <span class="stepno" data-role="stepno"></span>
+        <p class="caption" data-role="caption"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     17 · DFS: CÓDIGO
+     Notas: Building Roads de CSES = componentes − 1.
+     ========================================================= -->
+<section class="slide dark">
+  <div class="frame tl"></div><div class="frame br"></div>
+  <div class="content">
+    <span class="pill reveal">Práctica · Grafos · DFS</span>
+    <h2 class="reveal">DFS: componentes conexas</h2>
+    <div class="row reveal" style="margin-top:8px">
+      <div class="col" style="width:560px">
+        <p>Va <span class="hl">lo más profundo posible</span> antes de volver. Sirve para saber qué nodos están conectados.</p>
+        <p>Total: <span class="hl">O(n + m)</span>.</p>
+        <div class="warn" style="font-size:26px"><span class="tag">OJO</span><span>Con 10⁶ nodos la recursión puede romper la pila: DFS iterativo con <code class="inl">stack</code>.</span></div>
+      </div>
+<pre class="code grow">vector&lt;bool&gt; vis(n + 1, false);
+
+void dfs(int u) {
+    vis[u] = true;
+    for (int v : adj[u])
+        if (!vis[v]) dfs(v);
+}
+
+// contar componentes
+int comp = 0;
+for (int u = 1; u &lt;= n; u++)
+    if (!vis[u]) { dfs(u); comp++; }</pre>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     18 · DFS: TRAZA
+     Notas: la pila de llamadas ES una pila: lo último que entra, sale primero.
+     ========================================================= -->
+<section class="slide dark" data-trace="dfs">
+  <div class="frame tl"></div><div class="frame br"></div>
+  <div class="content">
+    <span class="pill reveal">Práctica · DFS · Traza</span>
+    <h2 class="reveal">Hasta el fondo y volver</h2>
+    <div class="row reveal" style="gap:48px">
+      <div class="graph" data-graph="dfs"></div>
+      <div class="row grow" style="gap:32px">
+        <div class="panel" style="width:200px;min-height:560px"><span class="mono">Pila</span><div class="blks v" data-role="stack" style="gap:8px;justify-content:flex-start;flex:1"></div></div>
+        <div class="col grow" style="gap:20px">
+          <div class="panel"><span class="mono">Componentes</span><span class="stat" data-role="comp" style="font-size:72px">0</span></div>
+          <span class="stepno" data-role="stepno"></span>
+          <p class="caption" data-role="caption"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     19 · DÓNDE ENTRENAR
+     ========================================================= -->
+<section class="slide pink">
+  <div class="frame tl"></div><div class="frame br"></div>
+  <div class="content">
+    <span class="pill reveal">Nivel 03 · Para entrenar</span>
+    <h2 class="reveal">Dónde practicar</h2>
+    <div class="grid2 reveal" style="margin-top:16px">
+      <div class="card brk site">
+        <h3>CSES</h3>
+        <a href="https://cses.fi/problemset/" target="_blank" rel="noopener">cses.fi/problemset</a>
+        <div class="chips"><span class="badge">Range Queries</span><span class="badge">Graph Algorithms</span></div>
+      </div>
+      <div class="card brk site">
+        <h3>LeetCode</h3>
+        <a href="https://leetcode.com/problemset/" target="_blank" rel="noopener">leetcode.com/problemset</a>
+        <div class="chips"><span class="badge">Stack</span><span class="badge">Queue</span><span class="badge">Heap (Priority Queue)</span><span class="badge">Prefix Sum</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     20 · CONSEJOS PARA EL CONTEST
+     ========================================================= -->
+<section class="slide lav">
+  <div class="frame tl"></div><div class="frame br"></div>
+  <div class="content">
+    <span class="pill reveal">Mañana · Contest de prueba</span>
+    <h2 class="reveal">Consejos para el contest</h2>
+    <div class="grid3 reveal" style="gap:36px;margin-top:8px">
+      <div class="card brk"><h3>Modalidad Codeforces</h3><p>Los problemas están ordenados por dificultad.</p></div>
+      <div class="card brk"><h3>Todos cuentan lo mismo</h3><p>Vale lo mismo hacer el primer problema que el último. Así que empezá por lo fácil.</p></div>
+      <div class="card brk"><h3>Tipos (Cpp and Java users)</h3><p>Recuerden los long longs siempre porfa.</p></div>
+      <div class="card brk"><h3>Casos borde</h3><p>Probá n = 1, todos iguales, negativos, el máximo.</p></div>
+      <div class="card brk"><h3>E/S rápida</h3><p style="font-family:var(--f-mono);font-size:22px;line-height:1.6">ios::sync_with_stdio(false);<br>cin.tie(nullptr);</p></div>
+      <div class="card brk"><h3>Plantillas listas</h3><p>Tené a mano BFS, DFS y prefix sums para no escribirlos de cero.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     21 · CIERRE
+     ========================================================= -->
+<section class="slide dark" data-stars="20" data-land="1">
+  <div class="stars"></div>
+  <div class="land"></div>
+  <div class="frame tl"></div><div class="frame br"></div>
+  <div class="content center">
+    <span class="pill reveal">Nos vemos mañana</span>
+    <h1 class="hero reveal" style="margin-top:24px">Contest de prueba</h1>
+    <div class="row reveal" style="gap:24px;align-items:center;margin-top:16px">
+      <span class="badge" style="font-size:30px">12:30 – 15:00</span>
+      <span class="badge" style="font-size:30px">Lab DSIC 3 y 4</span>
+    </div>
+    <p class="reveal" style="max-width:1300px;margin-top:24px">Si hay dudas de algo mandar por el grupo de CP-UPV de Whatsapp o por el de Algomania.</p>
+  </div>
+</section>
+
+  <!-- Capas de atmósfera compartidas -->
+  <div class="fx fx-grain"></div><div class="fx fx-scan"></div><div class="fx fx-vig"></div>
+  <!-- HUD persistente -->
+  <div class="hud steps" id="hudSteps"></div>
+  <div class="hud count" id="hudCount">01 / 21</div>
+  <div class="hud hint" id="hudHint">← → · E editar</div>
+</main>
+</div>
+
+<script>
+/* ===========================================
+   RESALTADO DE CÓDIGO (C++ básico)
+   =========================================== */
+function highlight(src) {
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return src.split('\n').map(line => {
+    const i = line.indexOf('//');
+    let code = esc(i >= 0 ? line.slice(0, i) : line);
+    const cm = i >= 0 ? '<span class="cm">' + esc(line.slice(i)) + '</span>' : '';
+    code = code
+      .replace(/\b(\d+)\b/g, '<span class="nu">$1</span>')
+      .replace(/\b(int|long|void|bool|auto|vector|queue|stack|priority_queue|map|greater|false|true)\b/g, '<span class="ty">$1</span>')
+      .replace(/\b(while|for|if|else|return)\b/g, '<span class="kw">$1</span>');
+    return code + cm;
+  }).join('\n');
+}
+document.querySelectorAll('pre.code').forEach(pre => { pre.innerHTML = highlight(pre.textContent); });
+
+/* ===========================================
+   MATRICES DE PREFIX SUMS 2D
+   Cada valor puede ser un número o {pre, at, val}: muestra "pre" hasta el paso "at".
+   marks: "fila,col" → "paso:clase"
+   =========================================== */
+const A = [[1,2,0,3],[4,1,2,1],[0,3,1,2],[2,1,4,0]];
+const P = [[0,0,0,0,0],[0,1,3,3,6],[0,5,8,10,14],[0,5,11,14,20],[0,7,14,21,27]];
+const MATS = {
+  'build-a': { rows: A, base: 1, marks: { '3,3': '1:plus' } },
+  'build-p': { rows: P, base: 0,
+    marks: { '2,3': '1:plus', '3,2': '1:plus', '2,2': '1:minus', '3,3': '2:res' },
+    vals: { '3,3': { pre: '?', at: 2 }, '3,4': { pre: '', at: 3 }, '4,1': { pre: '', at: 3 }, '4,2': { pre: '', at: 3 }, '4,3': { pre: '', at: 3 }, '4,4': { pre: '', at: 3 } } },
+  'query-a': { rows: A, base: 1, marks: { '2,2': '0:q', '2,3': '0:q', '2,4': '0:q', '3,2': '0:q', '3,3': '0:q', '3,4': '0:q' } },
+  'query-p': { rows: P, base: 0, marks: { '3,4': '1:plus', '1,4': '2:minus', '3,1': '3:minus', '1,1': '4:add2' } }
+};
+document.querySelectorAll('[data-mat]').forEach(el => {
+  const m = MATS[el.dataset.mat], R = m.rows.length, C = m.rows[0].length;
+  el.style.gridTemplateColumns = `repeat(${C + 1}, 72px)`;
+  let h = '<div class="cell idx"></div>';
+  for (let c = 0; c < C; c++) h += `<div class="cell idx">${c + m.base}</div>`;
+  for (let r = 0; r < R; r++) {
+    h += `<div class="cell idx">${r + m.base}</div>`;
+    for (let c = 0; c < C; c++) {
+      const key = `${r + m.base},${c + m.base}`, v = m.rows[r][c];
+      const zero = m.base === 0 && (r === 0 || c === 0) ? ' zero' : '';
+      const mark = m.marks && m.marks[key] ? ` data-add="${m.marks[key]}"` : '';
+      const spec = m.vals && m.vals[key];
+      const inner = spec ? `<span class="sw"><span data-hide="${spec.at}">${spec.pre}</span><span data-show="${spec.at}">${v}</span></span>` : v;
+      h += `<div class="cell${zero}"${mark}>${inner}</div>`;
+    }
+  }
+  el.innerHTML = h;
+});
+
+/* ===========================================
+   GRAFO COMPARTIDO (cargar grafo, BFS y DFS)
+   =========================================== */
+const POS = { 1: [80, 260], 2: [280, 100], 3: [280, 420], 4: [480, 100], 5: [480, 420], 6: [680, 420], 7: [680, 100], 8: [680, 260] };
+const EDGES = [[1,2],[1,3],[2,4],[3,4],[3,5],[5,6],[7,8]];
+function drawGraph(el, st = {}) {
+  if (!el.querySelector('svg')) {
+    let s = '<svg viewBox="0 0 780 520" aria-label="Grafo de 8 nodos">';
+    EDGES.forEach(([a, b]) => {
+      const [x1, y1] = POS[a], [x2, y2] = POS[b];
+      s += `<line class="edge" data-e="${a}-${b}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+    });
+    Object.entries(POS).forEach(([n, [x, y]]) => {
+      s += `<g class="node" data-n="${n}"><rect x="${x - 32}" y="${y - 32}" width="64" height="64"/><text x="${x}" y="${y}">${n}</text></g>`;
+      s += `<text class="lab" data-n="${n}" x="${x}" y="${y - 46}" opacity="0"></text>`;
+    });
+    el.innerHTML = s + '</svg>';
+  }
+  const vis = st.vis || {}, tree = st.tree || new Set(), lab = st.lab || {};
+  el.querySelectorAll('.edge').forEach(l => {
+    const [a, b] = l.dataset.e.split('-');
+    l.classList.toggle('tree', tree.has(a + '-' + b) || tree.has(b + '-' + a));
+  });
+  el.querySelectorAll('.node').forEach(g => {
+    const n = g.dataset.n;
+    g.classList.toggle('v1', vis[n] === 'v1');
+    g.classList.toggle('v2', vis[n] === 'v2');
+    g.classList.toggle('focus', st.focus == n);
+  });
+  el.querySelectorAll('.lab').forEach(t => {
+    const n = t.dataset.n;
+    if (lab[n]) t.textContent = lab[n];
+    t.style.opacity = lab[n] ? 1 : 0;
+  });
+}
+document.querySelectorAll('[data-graph="static"]').forEach(el => drawGraph(el));
+
+/* ===========================================
+   TRAZAS DE BFS Y DFS
+   Cada paso: focus, nodos nuevos [nodo, clase, etiqueta], aristas del árbol,
+   estado de la cola/pila y explicación.
+   =========================================== */
+const TRACES = {
+  bfs: [
+    { focus: null, add: [[1, 'v1', 'd=0']], tree: [], q: [1], cap: 'Empezamos: <b class="y">dist[1] = 0</b> y metemos 1 en la cola.' },
+    { focus: 1, add: [[2, 'v1', 'd=1'], [3, 'v1', 'd=1']], tree: ['1-2', '1-3'], q: [2, 3], cap: 'Sacamos 1. Sus vecinos 2 y 3 no tienen distancia: <b class="y">dist = 1</b>.' },
+    { focus: 2, add: [[4, 'v1', 'd=2']], tree: ['2-4'], q: [3, 4], cap: 'Sacamos 2. El 1 ya está visitado; el 4 es nuevo: <b class="y">dist[4] = 2</b>.' },
+    { focus: 3, add: [[5, 'v1', 'd=2']], tree: ['3-5'], q: [4, 5], cap: 'Sacamos 3. El 4 ya tiene distancia; el 5 es nuevo: <b class="y">dist[5] = 2</b>.' },
+    { focus: 4, add: [], tree: [], q: [5], cap: 'Sacamos 4. Todos sus vecinos ya tienen distancia: no agregamos nada.' },
+    { focus: 5, add: [[6, 'v1', 'd=3']], tree: ['5-6'], q: [6], cap: 'Sacamos 5. El 6 es nuevo: <b class="y">dist[6] = 3</b>.' },
+    { focus: 6, add: [], tree: [], q: [], cap: 'Sacamos 6 y la cola queda vacía. <b class="k">7 y 8 siguen en −1</b>: no se llega a ellos desde 1.' }
+  ],
+  dfs: [
+    { focus: 1, add: [[1, 'v1']], tree: [], st: [1], comp: 0, cap: '<b class="y">dfs(1)</b>: lo marcamos y vamos a su primer vecino sin visitar, el 2.' },
+    { focus: 2, add: [[2, 'v1']], tree: ['1-2'], st: [1, 2], comp: 0, cap: '<b class="y">dfs(2)</b>: el 1 ya está visitado, así que seguimos al 4.' },
+    { focus: 4, add: [[4, 'v1']], tree: ['2-4'], st: [1, 2, 4], comp: 0, cap: '<b class="y">dfs(4)</b>: el 2 ya está visitado; bajamos al 3.' },
+    { focus: 3, add: [[3, 'v1']], tree: ['4-3'], st: [1, 2, 4, 3], comp: 0, cap: '<b class="y">dfs(3)</b>: el 1 y el 4 ya están visitados; bajamos al 5.' },
+    { focus: 5, add: [[5, 'v1']], tree: ['3-5'], st: [1, 2, 4, 3, 5], comp: 0, cap: '<b class="y">dfs(5)</b>: bajamos al 6.' },
+    { focus: 6, add: [[6, 'v1']], tree: ['5-6'], st: [1, 2, 4, 3, 5, 6], comp: 0, cap: '<b class="y">dfs(6)</b>: no quedan vecinos nuevos. Volvemos para atrás, sacando de la pila.' },
+    { focus: null, add: [], tree: [], st: [], comp: 1, cap: 'La pila quedó vacía: terminó la <b class="c">componente 1 = {1, 2, 3, 4, 5, 6}</b>.' },
+    { focus: 7, add: [[7, 'v2']], tree: [], st: [7], comp: 2, cap: 'El for llega al 7, que no está visitado: <b class="y">dfs(7)</b> y comp = 2.' },
+    { focus: 8, add: [[8, 'v2']], tree: ['7-8'], st: [7, 8], comp: 2, cap: '<b class="y">dfs(8)</b>: el 7 ya está visitado.' },
+    { focus: null, add: [], tree: [], st: [], comp: 2, cap: 'Fin: <b class="k">2 componentes</b>. Para unirlas haría falta 1 arista (Building Roads).' }
+  ]
+};
+function renderTrace(slide, k) {
+  const kind = slide.dataset.trace, steps = TRACES[kind];
+  const vis = {}, lab = {}, tree = new Set();
+  for (let i = 0; i <= k; i++) {
+    steps[i].add.forEach(([n, c, l]) => { vis[n] = c; if (l) lab[n] = l; });
+    steps[i].tree.forEach(e => tree.add(e));
+  }
+  const s = steps[k];
+  drawGraph(slide.querySelector('[data-graph]'), { vis, lab, tree, focus: s.focus });
+  slide.querySelector('[data-role="caption"]').innerHTML = s.cap;
+  slide.querySelector('[data-role="stepno"]').textContent = `PASO ${k + 1} / ${steps.length}`;
+  if (kind === 'bfs') {
+    slide.querySelector('[data-role="queue"]').innerHTML = s.q.length
+      ? s.q.map((n, i) => `<div class="blk${i === 0 ? ' on' : ''}">${n}</div>`).join('')
+      : '<div class="blk ghost">∅</div>';
+    let d = '';
+    for (let n = 1; n <= 8; n++) {
+      const val = lab[n] ? lab[n].slice(2) : '−1';
+      d += `<div class="${lab[n] ? 'set' : ''}"><small>${n}</small>${val}</div>`;
+    }
+    slide.querySelector('[data-role="dist"]').innerHTML = d;
+  } else {
+    slide.querySelector('[data-role="stack"]').innerHTML = s.st.length
+      ? s.st.map((n, i) => `<div class="blk${i === s.st.length - 1 ? ' on' : ''}">${n}</div>`).join('')
+      : '<div class="blk ghost">∅</div>';
+    slide.querySelector('[data-role="comp"]').textContent = s.comp;
+  }
+}
+
+/* ===========================================
+   ESTRELLAS Y PAISAJE DE PÍXELES
+   =========================================== */
+(function makeGrain() {
+  const c = document.createElement('canvas'); c.width = c.height = 160;
+  const x = c.getContext('2d'), d = x.createImageData(160, 160);
+  for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+  x.putImageData(d, 0, 0);
+  document.querySelector('.fx-grain').style.backgroundImage = `url(${c.toDataURL()})`;
+})();
+const NEON = ['#5EDCF4', '#F4D03F', '#F0A6CA', '#FFFFFF'];
+document.querySelectorAll('[data-stars]').forEach(sl => {
+  const box = sl.querySelector('.stars'), n = +sl.dataset.stars;
+  box.innerHTML = '';
+  for (let i = 0; i < n; i++) {
+    const st = document.createElement('div');
+    st.className = 'star';
+    st.style.left = (900 + Math.random() * 900) + 'px';
+    st.style.top = (80 + Math.random() * 880) + 'px';
+    st.style.background = NEON[i % NEON.length];
+    st.style.animationDelay = (Math.random() * 3) + 's';
+    if (i % 3 === 0) { st.style.width = st.style.height = '8px'; }
+    box.appendChild(st);
+  }
+});
+document.querySelectorAll('[data-land]').forEach(sl => {
+  const land = sl.querySelector('.land');
+  land.innerHTML = '';
+  const H = [40, 72, 108, 60, 140, 92, 48, 124, 80, 56, 116, 68, 100, 44, 132, 76, 52, 112, 88, 64, 120, 48, 96, 72];
+  H.forEach((h, i) => { const d = document.createElement('div'); d.style.height = h + 'px'; d.style.width = (60 + (i % 3) * 20) + 'px'; land.appendChild(d); });
+});
+
+/* ===========================================
+   SLIDE PRESENTATION CONTROLLER
+   Navegación: ← → espacio, PageUp/PageDown, rueda, swipe, click.
+   Si la slide tiene pasos, → avanza un paso antes de cambiar de slide.
+   =========================================== */
+class SlidePresentation {
+  constructor() {
+    this.slides = [...document.querySelectorAll('.slide')];
+    this.stage = document.getElementById('deckStage');
+    this.cur = 0; this.step = 0;
+    this.slides.forEach(s => { s.maxStep = this.computeMax(s); });
+    this.setupStageScale();
+    this.setupKeyboardNav();
+    this.setupTouchNav();
+    this.setupWheelNav();
+    const start = parseInt(location.hash.slice(1), 10);
+    this.showSlide(isNaN(start) ? 0 : start - 1, 0);
+  }
+  computeMax(s) {
+    if (s.dataset.trace) return TRACES[s.dataset.trace].length - 1;
+    let m = 0;
+    s.querySelectorAll('[data-show],[data-hide],[data-only]').forEach(el => {
+      ['show', 'hide', 'only'].forEach(k => { if (el.dataset[k] !== undefined) m = Math.max(m, +el.dataset[k]); });
+    });
+    s.querySelectorAll('[data-add]').forEach(el => el.dataset.add.split(' ').forEach(p => { m = Math.max(m, +p.split(':')[0]); }));
+    return m;
+  }
+  applyStep(s, k) {
+    s.querySelectorAll('[data-show]').forEach(el => el.classList.toggle('is-hidden', k < +el.dataset.show));
+    s.querySelectorAll('[data-hide]').forEach(el => el.classList.toggle('is-hidden', k >= +el.dataset.hide));
+    s.querySelectorAll('[data-only]').forEach(el => el.classList.toggle('is-hidden', k !== +el.dataset.only));
+    s.querySelectorAll('[data-add]').forEach(el => el.dataset.add.split(' ').forEach(p => {
+      const [at, cls] = p.split(':'); el.classList.toggle(cls, k >= +at);
+    }));
+    if (s.dataset.trace) renderTrace(s, k);
+  }
+  setupStageScale() {
+    const scale = () => {
+      const f = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      const x = (window.innerWidth - 1920 * f) / 2, y = (window.innerHeight - 1080 * f) / 2;
+      this.stage.style.transform = `translate(${x}px, ${y}px) scale(${f})`;
+    };
+    scale(); window.addEventListener('resize', scale);
+  }
+  next() {
+    const s = this.slides[this.cur];
+    if (this.step < s.maxStep) this.showSlide(this.cur, this.step + 1);
+    else if (this.cur < this.slides.length - 1) this.showSlide(this.cur + 1, 0);
+  }
+  prev() {
+    if (this.step > 0) this.showSlide(this.cur, this.step - 1);
+    else if (this.cur > 0) this.showSlide(this.cur - 1, this.slides[this.cur - 1].maxStep);
+  }
+  setupKeyboardNav() {
+    document.addEventListener('keydown', e => {
+      if (document.body.classList.contains('editing') && e.target.isContentEditable) return;
+      if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); this.next(); }
+      else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); this.prev(); }
+      else if (e.key === 'Home') this.showSlide(0, 0);
+      else if (e.key === 'End') this.showSlide(this.slides.length - 1, 0);
+    });
+  }
+  setupTouchNav() {
+    let x0 = null;
+    document.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+    document.addEventListener('touchend', e => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0;
+      if (Math.abs(dx) > 50) dx < 0 ? this.next() : this.prev();
+      x0 = null;
+    });
+  }
+  setupWheelNav() {
+    let lock = false;
+    document.addEventListener('wheel', e => {
+      if (lock || Math.abs(e.deltaY) < 20) return;
+      lock = true; setTimeout(() => { lock = false; }, 700);
+      e.deltaY > 0 ? this.next() : this.prev();
+    }, { passive: true });
+  }
+  showSlide(i, k) {
+    this.cur = Math.max(0, Math.min(i, this.slides.length - 1));
+    const s = this.slides[this.cur];
+    this.step = Math.max(0, Math.min(k, s.maxStep));
+    this.slides.forEach((sl, j) => { sl.classList.toggle('active', j === this.cur); sl.classList.toggle('visible', j === this.cur); });
+    this.applyStep(s, this.step);
+    const pad = n => String(n).padStart(2, '0');
+    document.getElementById('hudCount').textContent = `${pad(this.cur + 1)} / ${pad(this.slides.length)}`;
+    document.getElementById('hudSteps').textContent = s.maxStep ? `▶ paso ${this.step + 1}/${s.maxStep + 1}` : '';
+    const light = /pink|lav|cyan/.test(s.className);
+    document.getElementById('hudHint').classList.toggle('on-light', light);
+    this.stage.classList.toggle('light', light);
+    document.getElementById('hudSteps').style.color = light ? '#0F1B3D' : '';
+    history.replaceState(null, '', '#' + (this.cur + 1));
+  }
+}
+const deck = new SlidePresentation();
+
+/* ===========================================
+   INLINE EDITING (tecla E): editar textos y guardar con Ctrl+S
+   =========================================== */
+const editor = {
+  isActive: false,
+  targets() { return document.querySelectorAll('.slide .content h1, .slide .content h2, .slide .content h3, .slide .content p, .slide .content .badge, .slide .content .pill'); },
+  toggleEditMode() {
+    this.isActive = !this.isActive;
+    document.body.classList.toggle('editing', this.isActive);
+    this.targets().forEach(el => { if (this.isActive) el.setAttribute('contenteditable', 'true'); else el.removeAttribute('contenteditable'); });
+  },
+  save() {
+    const wasActive = this.isActive;
+    if (wasActive) this.toggleEditMode();
+    const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    if (wasActive) this.toggleEditMode();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    a.download = 'clase-repaso.html'; a.click();
+  }
+};
+document.addEventListener('keydown', e => {
+  if ((e.key === 'e' || e.key === 'E') && !e.target.isContentEditable) editor.toggleEditMode();
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); editor.save(); }
+});
+</script>
+</body>
+</html>

@@ -1,38 +1,38 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-void dfs(int u, const vector<vector<int>>& adj, vector<int>& sub) {
-    sub[u] = 0;
+void solve() {
+  int n; cin >> n;
+  vector<vector<int>> adj(n + 1);
+  
+  for (int u = 2; u <= n; u++) {
+    int v;
+    cin >> v;
+    adj[v].push_back(u);
+  }
+  // Cómo podemos hacer para tener el número de subordinados?
+  // Quizá lo más práctico sea tirar un dfs épico
+  vector<int> sub(n + 1, 0);
 
+  auto dfs = [&](auto&& self, int u) -> int {
     for (int v : adj[u]) {
-        dfs(v, adj, sub);
-
-        sub[u] += sub[v] + 1;
+      sub[u] += self(self, v) + 1;
     }
+    return sub[u];
+  };
+
+  dfs(dfs, 1);
+  for (int s = 1; s <= n; s++) {
+    cout << sub[s] << ' ';
+  }
+  cout << '\n';
 }
 
 int main() {
-    ios::sync_with_stdio(0);
-    cin.tie(0);
+  ios::sync_with_stdio(0);
+  cin.tie(0);
 
-    int n;
-    cin >> n;
+  solve();
 
-    vector<vector<int>> adj(n + 1);
-    vector<int> sub(n + 1, 0);
-
-    for (int i = 2; i <= n; i++) {
-        int p;
-        cin >> p;
-        adj[p].push_back(i); // El empleado i es subordinado de p.
-    }
-
-    dfs(1, adj, sub);
-
-    for (int i = 1; i <= n; i++) {
-        cout << sub[i] << (i == n ? "" : " ");
-    }
-    cout << '\n';
-
-    return 0;
+  return 0;
 }
